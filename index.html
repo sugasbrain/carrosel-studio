@@ -430,7 +430,8 @@ body{background:var(--page)}
 .s-title{margin:0;font-family:var(--title);font-weight:600;line-height:.92;font-size:calc(var(--coverSize) * var(--k) * var(--fit));color:var(--fg);letter-spacing:-.005em}
 .s-h2{margin:0;font-family:var(--title);font-weight:600;line-height:1;font-size:calc(var(--headSize) * var(--k) * var(--fit));color:var(--fg)}
 .s-rule{height:var(--ruleH,2px);width:var(--ruleW,96px);background:var(--fg);flex:none;margin-top:calc(var(--ruleTop,0px) * var(--k));margin-bottom:calc(var(--ruleBottom,0px) * var(--k))}
-.slide[style*="--align:center"] .s-rule{margin-left:auto;margin-right:auto}
+.slide[style*="--align:center"] .s-rule,.slide[style*="--align: center"] .s-rule{margin-left:auto;margin-right:auto}
+.s-emoji{display:inline-block;width:1.15em;height:1.15em;margin:0 .04em;vertical-align:-.2em;object-fit:contain}
 .s-sub{font-size:calc(var(--subSize) * var(--k) * var(--fit));line-height:1.45}
 .s-quote-mark{font-family:var(--title);font-size:calc(220px * var(--k));line-height:.6;height:calc(110px * var(--k));color:var(--hl)}
 .s-quote{margin:0;font-family:var(--title);font-style:italic;font-weight:400;line-height:1.12;font-size:calc(var(--headSize) * .92 * var(--k) * var(--fit))}
@@ -744,6 +745,43 @@ function paras(t){
 }
 
 /* ------------------------------------------------------------
+   Emojis no estilo Apple (imagens de 160 px do projeto iamcal/emoji-data)
+   Se a imagem não carregar, volta o emoji do próprio sistema.
+   ------------------------------------------------------------ */
+const EMOJI_URL = 'https://cdn.jsdelivr.net/gh/iamcal/emoji-data@v16.0.0/img-apple-160/';
+const EMOJI_UNIT = '(?:\\p{Emoji}\\p{Emoji_Modifier}|\\p{Emoji}\\uFE0F|\\p{Emoji_Presentation})[\\u{E0020}-\\u{E007F}]*';
+const EMOJI_RE = new RegExp('\\p{RI}\\p{RI}|[#*0-9]\\uFE0F?\\u20E3|' + EMOJI_UNIT + '(?:\\u200D(?:' + EMOJI_UNIT + '|\\p{Emoji}))*', 'gu');
+function emojiFile(seq){
+  const cps = [...seq].filter(c=>c!=='\uFE0F');
+  return cps.map((c,i)=>{
+    const hex = c.codePointAt(0).toString(16).padStart(4,'0');
+    const needsVS = /\p{Emoji}/u.test(c) && !/\p{Emoji_Presentation}/u.test(c) && !/\p{Emoji_Modifier}/u.test(cps[i+1]||'');
+    return needsVS ? hex + '-fe0f' : hex;
+  }).join('-') + '.png';
+}
+function appleEmojis(root){
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node=>{
+    const text = node.data, frag = document.createDocumentFragment();
+    let last = 0;
+    for(const m of text.matchAll(EMOJI_RE)){
+      const img = document.createElement('img');
+      img.className = 's-emoji'; img.alt = m[0]; img.decoding = 'sync'; img.crossOrigin = 'anonymous';
+      img.onerror = () => img.replaceWith(img.alt);
+      img.src = EMOJI_URL + emojiFile(m[0]);
+      frag.append(text.slice(last, m.index), img);
+      last = m.index + m[0].length;
+    }
+    if(last){ frag.append(text.slice(last)); node.replaceWith(frag); }
+  });
+}
+const emojisReady = root => Promise.all($$('.s-emoji', root).map(img=>img.complete ? null : new Promise(r=>{
+  img.addEventListener('load', r); img.addEventListener('error', r); setTimeout(r, 8000);
+})));
+
+/* ------------------------------------------------------------
    Fonts
    ------------------------------------------------------------ */
 const loadedFonts = new Set(['Inter']);
@@ -972,6 +1010,7 @@ function renderStage(){
       <div class="slot-clip"><div class="slide-holder" style="transform:scale(${scale});transform-origin:0 0;width:${f.w}px;height:${f.h}px">${slideHTML(s,i,n)}</div></div>
       <span class="badge">Texto não cabe</span>
     </div>`).join('');
+  $$('.slide', track).forEach(appleEmojis);
   // fix: transform lives on the holder, slides stay at real size for export
   $$('.slide', track).forEach(el=>{ el.style.position='static'; });
   renderDots();
@@ -1755,6 +1794,7 @@ async function doExport(share){
     await ensureFonts();
     await document.fonts.ready;
     renderStage(); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    await emojisReady(track);
     fitAll();
     const f = FORMATS[state.format];
     const nodes = $$('#track .slide');
