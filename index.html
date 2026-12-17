@@ -429,8 +429,8 @@ body{background:var(--page)}
 .s-kicker{font-size:calc(22px * var(--k));letter-spacing:.18em;color:var(--muted);font-weight:500;text-transform:uppercase;line-height:1.5}
 .s-title{margin:0;font-family:var(--title);font-weight:600;line-height:.92;font-size:calc(var(--coverSize) * var(--k) * var(--fit));color:var(--fg);letter-spacing:-.005em}
 .s-h2{margin:0;font-family:var(--title);font-weight:600;line-height:1;font-size:calc(var(--headSize) * var(--k) * var(--fit));color:var(--fg)}
-.s-rule{height:2px;width:96px;background:var(--fg);flex:none}
-.slide[style*="--align:center"] .s-rule{margin:0 auto}
+.s-rule{height:var(--ruleH,2px);width:var(--ruleW,96px);background:var(--fg);flex:none;margin-top:calc(var(--ruleTop,0px) * var(--k));margin-bottom:calc(var(--ruleBottom,0px) * var(--k))}
+.slide[style*="--align:center"] .s-rule{margin-left:auto;margin-right:auto}
 .s-sub{font-size:calc(var(--subSize) * var(--k) * var(--fit));line-height:1.45}
 .s-quote-mark{font-family:var(--title);font-size:calc(220px * var(--k));line-height:.6;height:calc(110px * var(--k));color:var(--hl)}
 .s-quote{margin:0;font-family:var(--title);font-style:italic;font-weight:400;line-height:1.12;font-size:calc(var(--headSize) * .92 * var(--k) * var(--fit))}
@@ -656,6 +656,7 @@ const DEFAULT_STATE = () => ({
   sizes:{ cover:176, heading:84, body:31, sub:36 },
   align:'left',
   coverPos:'baixo',
+  rule:{ show:true, top:24, bottom:8, width:96, thick:2 },
   autofit:true,
   wallpaper:'plain',
   highlight:{ color:'#C6DDF4', style:'marca' },
@@ -861,7 +862,7 @@ function contentHTML(s){
       return `<div class="s-content" style="justify-content:${justify}">
         ${s.kicker?`<div class="s-kicker">${inline(s.kicker)}</div>`:''}
         ${s.title?`<h1 class="s-title">${inline(s.title)}</h1>`:''}
-        <div class="s-rule"></div>
+        ${state.rule.show ? '<div class="s-rule"></div>' : ''}
         ${s.body?`<div class="s-sub">${paras(s.body)}</div>`:''}
         ${state.profile.onCover?`<div style="margin-top:10px">${profileHTML('big')}</div>`:''}
       </div>`;
@@ -931,6 +932,7 @@ function slideHTML(s, i, n){
     `--title:${fontStack(state.fonts.title,'title')}`,`--body:${fontStack(state.fonts.body,'body')}`,
     `--bodySize:${state.sizes.body}px`,`--coverSize:${state.sizes.cover}px`,`--headSize:${state.sizes.heading}px`,`--subSize:${state.sizes.sub}px`,
     `--align:${state.align}`,
+    `--ruleTop:${state.rule.top}px`,`--ruleBottom:${state.rule.bottom}px`,`--ruleW:${state.rule.width}px`,`--ruleH:${state.rule.thick}px`,
     `--card-bg:${mixHex(t.fg, t.bg, .035)}`,`--card-solid:${mixHex(t.fg, t.bg, .035)}`,`--card-line:${mixHex(t.fg, t.bg, .09)}`
   ].join(';');
 
@@ -1495,6 +1497,12 @@ function renderEstilo(){
       <h3>Layout</h3>
       <div class="field"><span class="lbl">Alinhamento</span><div class="seg wide" id="segAlign"></div></div>
       <div class="field"><span class="lbl">Título da capa</span><div class="seg wide" id="segCover"></div></div>
+      <div class="divider"></div>
+      <div class="toggle-row"><span>Linha entre título e subtítulo</span><label class="switch"><input type="checkbox" data-bind="rule.show" ${state.rule.show?'checked':''} aria-label="Mostrar linha"><i></i></label></div>
+      ${rangeField('Espaço acima da linha','rule.top',-20,120,2)}
+      ${rangeField('Espaço abaixo da linha','rule.bottom',-20,120,2)}
+      ${rangeField('Largura da linha','rule.width',24,400,4)}
+      ${rangeField('Espessura da linha','rule.thick',1,8,1)}
     </div>
 
     <div class="card">
