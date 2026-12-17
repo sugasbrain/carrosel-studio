@@ -1,0 +1,5 @@
+Fontes usadas pelo Carrossel Studio (carregadas automaticamente pelo index.html):
+- NeverMind: Regular, Italic, Medium, SemiBold (.ttf)
+- Libre Caslon Condensed: Regular, Italic, SemiBold, SemiBold Italic (.woff2)
+Não renomeie os arquivos. Para trocar, mantenha os mesmos nomes.
+Só funcionam abrindo por um servidor (Live Server no VS Code ou GitHub Pages), não com dois cliques no arquivo.
